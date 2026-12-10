@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://dlnx8e2rcsgtc"]
+
+[ext_resource type="PackedScene" uid="uid://dn80lf4jaoyqs" path="res://Scenes/Components/Star.tscn" id="1_uhqqe"]
+[ext_resource type="Script" uid="uid://bptyngs34b7yv" path="res://Scripts/Shared/Rendering/Camera/CameraInputBridge.cs" id="2_coq8p"]
+[ext_resource type="Script" uid="uid://dltf6kcl2qyld" path="res://Scripts/App/Interactions/InteractionController.cs" id="2_ia1lp"]
+[ext_resource type="Script" uid="uid://s84k0rvwnqo6" path="res://Scripts/App/Interactions/StarSelectionController.cs" id="3_2nij2"]
+[ext_resource type="PackedScene" uid="uid://bbtdbkxgjw3fa" path="res://Scenes/Shared/Rendering/CameraRig.tscn" id="3_coq8p"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_j7heo"]
+
+[sub_resource type="Sky" id="Sky_y4vgv"]
+sky_material = SubResource("ProceduralSkyMaterial_j7heo")
+
+[sub_resource type="Environment" id="Environment_yh1ui"]
+background_mode = 2
+sky = SubResource("Sky_y4vgv")
+
+[node name="TestScene" type="Node3D" unique_id=1768292661]
+
+[node name="InteractionController" type="Node" parent="." unique_id=294959683]
+script = ExtResource("2_ia1lp")
+
+[node name="CameraInputBridge" type="Node" parent="." unique_id=1999668239]
+script = ExtResource("2_coq8p")
+
+[node name="StarSelectionController" type="Node" parent="." unique_id=303015422]
+script = ExtResource("3_2nij2")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1892843101]
+transform = Transform3D(0.8660254, 0.35355338, -0.35355338, 0, 0.70710677, 0.70710677, 0.5, -0.6123724, 0.6123724, 0, 0, 0)
+
+[node name="CameraPivot" parent="." unique_id=1652892416 instance=ExtResource("3_coq8p")]
+FocusTransitionDuration = 0.5
+
+[node name="Star" parent="." unique_id=538087948 instance=ExtResource("1_uhqqe")]
+
+[node name="Star2" parent="." unique_id=2100919627 instance=ExtResource("1_uhqqe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.23, -7.965, -7.665)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1217793622]
+environment = SubResource("Environment_yh1ui")
+
+[node name="CSGSphere3D" type="CSGSphere3D" parent="." unique_id=1057256269]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 3, 0, 0)
+
+[node name="CSGSphere3D2" type="CSGSphere3D" parent="." unique_id=1475486028]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -3, 0, 0)
+
+[node name="CSGSphere3D3" type="CSGSphere3D" parent="." unique_id=1006426092]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 3, 0)
+
+[node name="CSGSphere3D4" type="CSGSphere3D" parent="." unique_id=2035062247]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0, -3)

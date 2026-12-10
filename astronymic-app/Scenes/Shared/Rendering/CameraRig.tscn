@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://bbtdbkxgjw3fa"]
+
+[ext_resource type="Script" uid="uid://dcsitob08pp7r" path="res://Scripts/Shared/Rendering/Camera/CameraPivot.cs" id="1_q4cx5"]
+
+[node name="CameraPivot" type="Node3D" unique_id=1652892416]
+script = ExtResource("1_q4cx5")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=853883000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+current = true

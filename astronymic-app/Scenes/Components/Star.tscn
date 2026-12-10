@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://dn80lf4jaoyqs"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y4vgv"]
+albedo_color = Color(1, 0.0760088, 0.13573742, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_yh1ui"]
+material = SubResource("StandardMaterial3D_y4vgv")
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_yh1ui"]
+
+[node name="Star" type="Node3D" unique_id=538087948 groups=["stars"]]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=47439108]
+mesh = SubResource("SphereMesh_yh1ui")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1356810110]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1237055357]
+shape = SubResource("SphereShape3D_yh1ui")
