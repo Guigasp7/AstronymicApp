@@ -14,7 +14,7 @@ public partial class InteractionController : Node
 	public event Action<float>? ZoomRequested;
 
 	public event Action<Node3D>? ObjectClicked;
-	public event Action<Node3D, Vector2>? ObjectDragged;
+	public event Action<Node3D>? ObjectDragStarted;
 
 	// Mouse state
 	private bool _isPanDragging = false;
@@ -31,6 +31,7 @@ public partial class InteractionController : Node
 		public Vector2 LastPosition;
 		public Node3D? Target;
 		public bool DragStarted;
+		public bool WasMultiTouch;
 	}
 
 	private readonly Dictionary<int, TouchState> _activeTouches = new();
@@ -68,6 +69,11 @@ public partial class InteractionController : Node
 				}
 				else
 				{
+					if (_isLeftButtonHeld && _mouseDragStarted && _mouseTarget is IDraggable draggable)
+					{
+						draggable.EndDrag();
+					}
+
 					if (_isLeftButtonHeld && !_mouseDragStarted && _mouseTarget != null)
 					{
 						ObjectClicked?.Invoke(_mouseTarget);
@@ -103,13 +109,21 @@ public partial class InteractionController : Node
 				float distance = _mouseStartPosition.DistanceTo(motion.Position);
 
 				if (!_mouseDragStarted && distance >= DragThreshold)
+				{
 					_mouseDragStarted = true;
+
+					if (_mouseTarget is IDraggable draggable)
+					{
+						ObjectDragStarted?.Invoke(_mouseTarget);
+						draggable.BeginDrag(_camera, motion.Position);
+					}
+				}
 
 				if (_mouseDragStarted)
 				{
-					if (_mouseTarget != null)
-						ObjectDragged?.Invoke(_mouseTarget, motion.Relative);
-					else
+					if (_mouseTarget is IDraggable draggable)
+						draggable.UpdateDrag(_camera, motion.Position);
+					else if (_mouseTarget == null)
 						OrbitDragged?.Invoke(motion.Relative);
 				}
 			}
@@ -139,15 +153,27 @@ public partial class InteractionController : Node
 
 				_activeTouches[touch.Index] = newTouch;
 
-				// When a second finger is added, check both fingers.
+				// When a second finger is added, transition to multi-touch.
 				if (_activeTouches.Count == 2)
 				{
 					_touchGestureBlocked = false;
 
 					foreach (TouchState activeTouch in _activeTouches.Values)
 					{
+						activeTouch.WasMultiTouch = true;
+
 						if (activeTouch.Target != null)
 							_touchGestureBlocked = true;
+
+						// End any active star drag.
+						if (activeTouch.DragStarted && activeTouch.Target is IDraggable draggable)
+						{
+							draggable.EndDrag();
+						}
+
+						// Cancel the previous one-finger interaction.
+						activeTouch.DragStarted = false;
+						activeTouch.Target = null;
 					}
 				}
 			}
@@ -155,8 +181,14 @@ public partial class InteractionController : Node
 			{
 				if (_activeTouches.TryGetValue(touch.Index, out TouchState? releasedTouch))
 				{
+					// End a drag on a draggable object.
+					if (releasedTouch.DragStarted && releasedTouch.Target is IDraggable draggable)
+					{
+						draggable.EndDrag();
+					}
+
 					// A single-finger tap on an object.
-					if (_activeTouches.Count == 1 && !_touchGestureBlocked && !releasedTouch.DragStarted && releasedTouch.Target != null)
+					if (_activeTouches.Count == 1 && !_touchGestureBlocked && !releasedTouch.DragStarted && !releasedTouch.WasMultiTouch && releasedTouch.Target != null)
 					{
 						ObjectClicked?.Invoke(releasedTouch.Target);
 					}
@@ -198,17 +230,22 @@ public partial class InteractionController : Node
 			{
 				float distance = movingTouch.StartPosition.DistanceTo(drag.Position);
 
-				if (!movingTouch.DragStarted &&
-					distance >= DragThreshold)
+				if (!movingTouch.DragStarted && distance >= DragThreshold)
 				{
 					movingTouch.DragStarted = true;
+
+					if (movingTouch.Target is IDraggable draggable)
+					{
+						ObjectDragStarted?.Invoke(movingTouch.Target);
+						draggable.BeginDrag(_camera, drag.Position);
+					}
 				}
 
 				if (movingTouch.DragStarted)
 				{
-					if (movingTouch.Target != null)
-						ObjectDragged?.Invoke(movingTouch.Target, drag.Relative);
-					else
+					if (movingTouch.Target is IDraggable draggable)
+						draggable.UpdateDrag(_camera, drag.Position);
+					else if (movingTouch.Target == null)
 						OrbitDragged?.Invoke(drag.Relative);
 				}
 

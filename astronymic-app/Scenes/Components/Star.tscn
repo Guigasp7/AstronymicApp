@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://dn80lf4jaoyqs"]
 
+[ext_resource type="Script" uid="uid://cfxofpvm174ep" path="res://Scripts/Components/Star.cs" id="1_b0hrr"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y4vgv"]
 albedo_color = Color(1, 0.0760088, 0.13573742, 1)
 
@@ -9,6 +11,7 @@ material = SubResource("StandardMaterial3D_y4vgv")
 [sub_resource type="SphereShape3D" id="SphereShape3D_yh1ui"]
 
 [node name="Star" type="Node3D" unique_id=538087948 groups=["stars"]]
+script = ExtResource("1_b0hrr")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=47439108]
 mesh = SubResource("SphereMesh_yh1ui")
