@@ -86,34 +86,50 @@ public partial class CameraPivot : Node3D
 		_isFocusing = true;
 	}
 
+	private void UpdateFocusTransition(float delta)
+	{
+		_focusElapsedTime += delta;
+
+		float progress = Mathf.Clamp(
+			_focusElapsedTime / FocusTransitionDuration,
+			0.0f,
+			1.0f
+		);
+
+		float easedProgress = CalculateEasedProgress(progress);
+
+		GlobalPosition = _focusStartPosition.Lerp(
+			_focusTargetPosition,
+			easedProgress
+		);
+
+		if (progress >= 1.0f)
+			CompleteFocusTransition();
+	}
+
+	private float CalculateEasedProgress(float progress)
+	{
+		if (progress < 0.5f)
+			return 4.0f * progress * progress * progress;
+
+		float inverseProgress = -2.0f * progress + 2.0f;
+
+		return 1.0f -
+			(inverseProgress * inverseProgress * inverseProgress) / 2.0f;
+	}
+
+	private void CompleteFocusTransition()
+	{
+		GlobalPosition = _focusTargetPosition;
+		_isFocusing = false;
+	}
+
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
 	{
 		if (!_isFocusing)
 			return;
 
-		_focusElapsedTime += (float)delta;
-
-		float progress = Mathf.Clamp(_focusElapsedTime / FocusTransitionDuration, 0.0f, 1.0f);
-
-		float easedProgress;
-
-		if (progress < 0.5f)
-		{
-			easedProgress = 4.0f * progress * progress * progress;
-		}
-		else
-		{
-			float inverseProgress = -2.0f * progress + 2.0f;
-			easedProgress = 1.0f - (inverseProgress * inverseProgress * inverseProgress) / 2.0f;
-		}
-
-		GlobalPosition = _focusStartPosition.Lerp(_focusTargetPosition, easedProgress);
-
-		if (progress >= 1.0f)
-		{
-			GlobalPosition = _focusTargetPosition;
-			_isFocusing = false;
-		}
+		UpdateFocusTransition((float)delta);
 	}
 }

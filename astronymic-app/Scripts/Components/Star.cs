@@ -3,21 +3,27 @@ using System;
 
 public partial class Star : Node3D, IDraggable
 {
-	private bool _isDragging = false;
+	public Guid Id { get; private set; } = Guid.NewGuid();
 
+	private bool _isDragging = false;
 	private Vector3 _dragPlanePoint;
 	private Vector3 _dragPlaneNormal;
 	private Vector3 _dragOffset;
 
 	public bool IsHighlighted { get; private set; } = false;
 
+	private void GetCameraRay(Camera3D camera, Vector2 screenPosition, out Vector3 rayOrigin, out Vector3 rayDirection)
+	{
+		rayOrigin = camera.ProjectRayOrigin(screenPosition);
+		rayDirection = camera.ProjectRayNormal(screenPosition);
+	}
+
 	public void BeginDrag(Camera3D camera, Vector2 screenPosition)
 	{
 		_dragPlanePoint = GlobalPosition;
 		_dragPlaneNormal = camera.GlobalTransform.Basis.Z.Normalized();
 
-		Vector3 rayOrigin = camera.ProjectRayOrigin(screenPosition);
-		Vector3 rayDirection = camera.ProjectRayNormal(screenPosition);
+		GetCameraRay(camera, screenPosition, out Vector3 rayOrigin, out Vector3 rayDirection);
 
 		if (!TryGetPlaneIntersection(rayOrigin, rayDirection, out Vector3 intersection))
 		{
@@ -33,8 +39,7 @@ public partial class Star : Node3D, IDraggable
 		if (!_isDragging)
 			return;
 
-		Vector3 rayOrigin = camera.ProjectRayOrigin(screenPosition);
-		Vector3 rayDirection = camera.ProjectRayNormal(screenPosition);
+		GetCameraRay(camera, screenPosition, out Vector3 rayOrigin, out Vector3 rayDirection);
 
 		if (!TryGetPlaneIntersection(rayOrigin, rayDirection, out Vector3 intersection))
 		{
