@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://bsrvy3ghr2tkh"]
+
+[ext_resource type="Script" uid="uid://websb0m3vq24" path="res://GeometryTestRunner.cs" id="1_eilp2"]
+
+[node name="GeometryTest" type="Node3D" unique_id=992083218]
+
+[node name="GeometryTestRunner" type="Node" parent="." unique_id=1675400510]
+script = ExtResource("1_eilp2")

@@ -5,6 +5,8 @@ public partial class Star : Node3D, IDraggable
 {
 	public Guid Id { get; private set; } = Guid.NewGuid();
 
+	public const float Diameter = 1.0f;
+
 	private bool _isDragging = false;
 	private Vector3 _dragPlanePoint;
 	private Vector3 _dragPlaneNormal;
