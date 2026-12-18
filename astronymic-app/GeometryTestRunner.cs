@@ -1,11 +1,11 @@
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public partial class GeometryTestRunner : Node
 {
-	private readonly CharacterGeometryValidator _validator =
-		new CharacterGeometryValidator();
+	private readonly CharacterGeometryValidator _validator = new CharacterGeometryValidator();
 
 	private Star _starA = null!;
 	private Star _starB = null!;
@@ -17,13 +17,16 @@ public partial class GeometryTestRunner : Node
 	private AstronymicCharacter _spaceCharacter = null!;
 	private AstronymicCharacter _quadrilateralCharacter = null!;
 
-	private readonly List<MeshInstance3D> _connectionLines =
-		new List<MeshInstance3D>();
+	private readonly List<MeshInstance3D> _connectionLines = new List<MeshInstance3D>();
 
 	private Label3D _testLabel = null!;
 
 	private bool _showingSpaceTests = false;
 	private bool _showingQuadrilateralTests = false;
+	private bool _showingOrientationTests = false;
+	private bool _showingInterCharacterDistanceTest = false;
+	private bool _showingUnconnectedStarDistanceTest = false;
+	private bool _showingCharacterDistanceTest = false;
 
 	public override void _Ready()
 	{
@@ -38,14 +41,11 @@ public partial class GeometryTestRunner : Node
 
 		_starD.Visible = false;
 
-		_character = new AstronymicCharacter(
-			CharacterStructure.Triangle,         _starA,         _starB,         new List<Star> { _starC });
+		_character = new AstronymicCharacter(CharacterStructure.Triangle, _starA, _starB, new List<Star> { _starC });
 
-		_spaceCharacter = new AstronymicCharacter(
-			CharacterStructure.Space,         _starA,         _starB,         new List<Star> { _starC, _starD });
+		_spaceCharacter = new AstronymicCharacter(CharacterStructure.Space, _starA, _starB, new List<Star> { _starC, _starD });
 
-		_quadrilateralCharacter = new AstronymicCharacter(
-			CharacterStructure.Quadrilateral,         _starA,         _starB,         new List<Star> { _starC, _starD });
+		_quadrilateralCharacter = new AstronymicCharacter(CharacterStructure.Quadrilateral, _starA, _starB, new List<Star> { _starC, _starD });
 
 		CreateReferenceFrameVisual(_referenceFrame);
 
@@ -55,9 +55,6 @@ public partial class GeometryTestRunner : Node
 		_testLabel.NoDepthTest = true;
 
 		AddChild(_testLabel);
-
-		RunDistanceTests();
-		RunOrientationTests();
 
 		ShowTriangleTest(1);
 	}
@@ -101,20 +98,11 @@ public partial class GeometryTestRunner : Node
 	{
 		float axisLength = 6.0f;
 
-		AddLine(
-			Vector3.Zero,
-			referenceFrame.Right * axisLength,
-			Colors.Red);
+		AddLine(Vector3.Zero, referenceFrame.Right * axisLength, Colors.Red);
 
-		AddLine(
-			Vector3.Zero,
-			referenceFrame.Up * axisLength,
-			Colors.Green);
+		AddLine(Vector3.Zero, referenceFrame.Up * axisLength, Colors.Green);
 
-		AddLine(
-			Vector3.Zero,
-			referenceFrame.Forward * axisLength,
-			Colors.Blue);
+		AddLine(Vector3.Zero, referenceFrame.Forward * axisLength, Colors.Blue);
 
 		AddLabel("Right", referenceFrame.Right * (axisLength + 0.5f));
 		AddLabel("Up", referenceFrame.Up * (axisLength + 0.5f));
@@ -132,9 +120,7 @@ public partial class GeometryTestRunner : Node
 
 		ImmediateMesh immediateMesh = new ImmediateMesh();
 
-		immediateMesh.SurfaceBegin(
-			Mesh.PrimitiveType.Lines,
-			material);
+		immediateMesh.SurfaceBegin(Mesh.PrimitiveType.Lines, material);
 
 		immediateMesh.SurfaceAddVertex(start);
 		immediateMesh.SurfaceAddVertex(end);
@@ -164,9 +150,7 @@ public partial class GeometryTestRunner : Node
 	{
 		bool passed = expected == actual;
 
-		GD.Print(
-			$"{(passed ? "PASS" : "FAIL")}: {testName} | " +
-			$"Expected: {expected} | Actual: {actual}");
+		GD.Print($"{(passed ? "PASS" : "FAIL")}: {testName} | " + $"Expected: {expected} | Actual: {actual}");
 	}
 
 	public override void _UnhandledInput(InputEvent @event)
@@ -221,17 +205,84 @@ public partial class GeometryTestRunner : Node
 			case Key.Y:
 				ShowQuadrilateralTest(6);
 				break;
+
+			case Key.U:
+				ShowOrientationTest(1);
+				break;
+
+			case Key.I:
+				ShowOrientationTest(2);
+				break;
+
+			case Key.O:
+				ShowOrientationTest(3);
+				break;
+
+			case Key.P:
+				ShowOrientationTest(4);
+				break;
+
+			case Key.K:
+				ShowOrientationTest(5);
+				break;
+
+			case Key.L:
+				ShowOrientationTest(6);
+				break;
+
+			case Key.Semicolon:
+				ShowOrientationTest(7);
+				break;
+			
+			case Key.M:
+				ShowInterCharacterDistanceTest();
+				break;
+			
+			case Key.N:
+				ShowUnconnectedStarDistanceTest();
+				break;
+			
+			case Key.F1:
+				ShowCharacterDistanceTest(1);
+				break;
+
+			case Key.F2:
+				ShowCharacterDistanceTest(2);
+				break;
+
+			case Key.F3:
+				ShowCharacterDistanceTest(3);
+				break;
+
+			case Key.F4:
+				ShowCharacterDistanceTest(4);
+				break;
+
+			case Key.F5:
+				ShowCharacterDistanceTest(5);
+				break;
+
+			case Key.F6:
+				ShowCharacterDistanceTest(6);
+				break;
 		}
 	}
 
 	private void ShowTriangleTest(int testNumber)
 	{
+		_starA.GlobalPosition = new Vector3(0.0f, 0.0f, 0.0f);
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
+
 		_showingSpaceTests = false;
 		_showingQuadrilateralTests = false;
 		_starD.Visible = false;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
 
 		bool expected = false;
 		string testName = "";
+		PositioningViolationType expectedViolation = PositioningViolationType.OutsideSegment;
 
 		switch (testNumber)
 		{
@@ -253,6 +304,7 @@ public partial class GeometryTestRunner : Node
 
 			case 4:
 				_starC.GlobalPosition = new Vector3(2.0f, 1.5f, 1.0f);
+				expectedViolation = PositioningViolationType.TooCloseToSegment;
 				testName = "Secondary star at link height";
 				break;
 
@@ -260,21 +312,85 @@ public partial class GeometryTestRunner : Node
 				return;
 		}
 
-		bool actual = expected
-			? _validator.IsValidCharacterDefinition(_character, _referenceFrame)
-			: _validator.IsValidCharacterPositioning(_character, _referenceFrame);
+		if (expected)
+		{
+			bool actual = _validator.IsValidCharacterDefinition(_character, _referenceFrame);
 
-		DisplayTest(testNumber, testName, expected, actual);
+			DisplayTest(testNumber, testName, expected, actual);
+		}
+		else
+		{
+			// Keep the intended invalid position for the actual test.
+			Vector3 testPosition = _starC.GlobalPosition;
+
+			// Temporarily put the triangle in a valid configuration.
+			_starC.GlobalPosition = new Vector3(-1.0f, 2.0f, 2.0f);
+
+			AstronymicGraph graph = new AstronymicGraph();
+
+			graph.AddStar(_starA);
+			graph.AddStar(_starB);
+			graph.AddStar(_starC);
+
+			bool characterAdded = graph.TryAddCharacter(_character);
+
+			if (!characterAdded)
+			{
+				GD.Print($"FAIL: {testName} | " + "Could not add valid triangle before testing positioning.");
+				return;
+			}
+
+			// Now apply the invalid test position.
+			_starC.GlobalPosition = testPosition;
+
+			List<GeometryViolation> violations = _validator.GetPositioningViolations(graph, _referenceFrame);
+
+			int positioningViolationCount = 0;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is not PositioningViolation violation)
+					continue;
+
+				positioningViolationCount++;
+
+				PrintPositioningViolation(violation);
+			}
+
+			bool passed = false;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is PositioningViolation violation && violation.Type == expectedViolation)
+				{
+					passed = true;
+					break;
+				}
+			}
+
+			UpdateConnectionVisuals();
+
+			_testLabel.Text = $"{testNumber}: {testName}\n" + $"Expected: {expectedViolation}\n" + $"Actual: {positioningViolationCount} violations\n" + (passed ? "PASS" : "FAIL");
+
+			GD.Print($"{(passed ? "PASS" : "FAIL")}: {testName} | " + $"Expected: {expectedViolation} | " + $"Actual: {positioningViolationCount} violations");
+		}
 	}
 
 	private void ShowSpaceTest(int testNumber)
 	{
+		_starA.GlobalPosition = new Vector3(0.0f, 0.0f, 0.0f);
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
+
 		_showingSpaceTests = true;
 		_showingQuadrilateralTests = false;
 		_starD.Visible = true;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
 
 		bool expected = false;
 		string testName = "";
+		PositioningViolationType expectedViolation = PositioningViolationType.IncorrectSideRelationship;
 
 		switch (testNumber)
 		{
@@ -304,6 +420,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(-1.0f, -2.0f, 4.0f);
 				_starD.GlobalPosition = new Vector3(1.0f, -2.0f, 2.0f);
 
+				expectedViolation = PositioningViolationType.OutsideSegment;
 				testName = "Secondary outside segment";
 				break;
 
@@ -311,6 +428,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(2.0f, 1.6f, 1.0f);
 				_starD.GlobalPosition = new Vector3(1.0f, -2.0f, 2.0f);
 
+				expectedViolation = PositioningViolationType.TooCloseToSegment;
 				testName = "Secondary too close to segment";
 				break;
 
@@ -318,6 +436,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(2.0f, 1.5f, 1.0f);
 				_starD.GlobalPosition = new Vector3(1.0f, -2.0f, 2.0f);
 
+				expectedViolation = PositioningViolationType.TooCloseToSegment;
 				testName = "Secondary at segment height";
 				break;
 
@@ -325,21 +444,88 @@ public partial class GeometryTestRunner : Node
 				return;
 		}
 
-		bool actual = expected
-			? _validator.IsValidCharacterDefinition(_spaceCharacter, _referenceFrame)
-			: _validator.IsValidCharacterPositioning(_spaceCharacter, _referenceFrame);
+		if (expected)
+		{
+			bool actual = _validator.IsValidCharacterDefinition(_spaceCharacter, _referenceFrame);
 
-		DisplayTest(testNumber + 4, testName, expected, actual);
+			DisplayTest(testNumber + 4, testName, expected, actual);
+		}
+		else
+		{
+			Vector3 testPositionC = _starC.GlobalPosition;
+			Vector3 testPositionD = _starD.GlobalPosition;
+
+			// Temporarily put the Space character in a valid configuration.
+			_starC.GlobalPosition = new Vector3(-1.0f, 2.0f, 2.0f);
+			_starD.GlobalPosition = new Vector3(1.0f, -2.0f, 2.0f);
+
+			AstronymicGraph graph = new AstronymicGraph();
+
+			graph.AddStar(_starA);
+			graph.AddStar(_starB);
+			graph.AddStar(_starC);
+			graph.AddStar(_starD);
+
+			bool characterAdded = graph.TryAddCharacter(_spaceCharacter);
+
+			if (!characterAdded)
+			{
+				GD.Print($"FAIL: {testName} | " + "Could not add valid Space character before testing positioning.");
+				return;
+			}
+
+			// Apply the selected test positions.
+			_starC.GlobalPosition = testPositionC;
+			_starD.GlobalPosition = testPositionD;
+
+			List<GeometryViolation> violations = _validator.GetPositioningViolations(graph, _referenceFrame);
+
+			int positioningViolationCount = 0;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is not PositioningViolation violation)
+					continue;
+
+				positioningViolationCount++;
+
+				PrintPositioningViolation(violation);
+			}
+
+			bool passed = false;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is PositioningViolation violation && violation.Type == expectedViolation)
+				{
+					passed = true;
+					break;
+				}
+			}
+
+			UpdateConnectionVisuals();
+
+			_testLabel.Text = $"{testNumber + 4}: {testName}\n" + $"Expected: {expectedViolation}\n" + $"Actual: {positioningViolationCount} violations\n" + (passed ? "PASS" : "FAIL");
+
+			GD.Print($"{(passed ? "PASS" : "FAIL")}: {testName} | " + $"Expected: {expectedViolation} | " + $"Actual: {positioningViolationCount} violations");
+		}
 	}
 
 	private void ShowQuadrilateralTest(int testNumber)
 	{
+		_starA.GlobalPosition = new Vector3(0.0f, 0.0f, 0.0f);
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
+
 		_showingSpaceTests = false;
 		_showingQuadrilateralTests = true;
 		_starD.Visible = true;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
 
 		bool expected = false;
 		string testName = "";
+		PositioningViolationType expectedViolation = PositioningViolationType.IncorrectSideRelationship;
 
 		switch (testNumber)
 		{
@@ -370,6 +556,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(-1.0f, -2.0f, 4.0f);
 				_starD.GlobalPosition = new Vector3(2.0f, 2.0f, -1.0f);
 
+				expectedViolation = PositioningViolationType.OutsideSegment;
 				testName = "Secondary outside segment";
 				break;
 
@@ -377,6 +564,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(2.0f, 1.6f, 1.0f);
 				_starD.GlobalPosition = new Vector3(2.0f, 2.0f, -1.0f);
 
+				expectedViolation = PositioningViolationType.TooCloseToSegment;
 				testName = "Secondary too close to segment";
 				break;
 
@@ -384,6 +572,7 @@ public partial class GeometryTestRunner : Node
 				_starC.GlobalPosition = new Vector3(2.0f, 1.5f, 1.0f);
 				_starD.GlobalPosition = new Vector3(2.0f, 2.0f, -1.0f);
 
+				expectedViolation = PositioningViolationType.TooCloseToSegment;
 				testName = "Secondary at segment height";
 				break;
 
@@ -391,150 +580,537 @@ public partial class GeometryTestRunner : Node
 				return;
 		}
 
-		bool actual = expected
-			? _validator.IsValidCharacterDefinition(_quadrilateralCharacter, _referenceFrame)
-			: _validator.IsValidCharacterPositioning(_quadrilateralCharacter, _referenceFrame);
+		if (expected)
+		{
+			bool actual = _validator.IsValidCharacterDefinition(_quadrilateralCharacter, _referenceFrame);
+
+			DisplayTest(testNumber, testName, expected, actual);
+		}
+		else
+		{
+			Vector3 testPositionC = _starC.GlobalPosition;
+			Vector3 testPositionD = _starD.GlobalPosition;
+
+			// Temporarily put the Quadrilateral in a valid configuration.
+			_starC.GlobalPosition = new Vector3(-1.0f, 2.0f, 2.0f);
+			_starD.GlobalPosition = new Vector3(2.0f, 2.0f, -1.0f);
+
+			AstronymicGraph graph = new AstronymicGraph();
+
+			graph.AddStar(_starA);
+			graph.AddStar(_starB);
+			graph.AddStar(_starC);
+			graph.AddStar(_starD);
+
+			bool characterAdded = graph.TryAddCharacter(_quadrilateralCharacter);
+
+			if (!characterAdded)
+			{
+				GD.Print($"FAIL: {testName} | " + "Could not add valid Quadrilateral before testing positioning.");
+				return;
+			}
+
+			// Apply the selected test positions.
+			_starC.GlobalPosition = testPositionC;
+			_starD.GlobalPosition = testPositionD;
+
+			List<GeometryViolation> violations = _validator.GetPositioningViolations(graph, _referenceFrame);
+
+			int positioningViolationCount = 0;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is not PositioningViolation violation)
+					continue;
+
+				positioningViolationCount++;
+
+				PrintPositioningViolation(violation);
+			}
+
+			bool passed = false;
+
+			foreach (GeometryViolation geometryViolation in violations)
+			{
+				if (geometryViolation is PositioningViolation violation && violation.Type == expectedViolation)
+				{
+					passed = true;
+					break;
+				}
+			}
+
+			UpdateConnectionVisuals();
+
+			_testLabel.Text = $"{testNumber}: {testName}\n" + $"Expected: {expectedViolation}\n" + $"Actual: {positioningViolationCount} violations\n" + (passed ? "PASS" : "FAIL");
+
+			GD.Print($"{(passed ? "PASS" : "FAIL")}: {testName} | " + $"Expected: {expectedViolation} | " + $"Actual: {positioningViolationCount} violations");
+		}
+	}
+
+	private void ShowOrientationTest(int testNumber)
+	{
+		_showingSpaceTests = false;
+		_showingQuadrilateralTests = false;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
+
+		_starA.GlobalPosition = Vector3.Zero;
+		_starC.GlobalPosition = new Vector3(1.0f, 4.0f, 5.0f);
+		_starD.Visible = false;
+
+		string testName = "";
+		Vector3 direction = Vector3.Zero;
+		bool expectedViolation = false;
+		OrientationViolationType expectedType = OrientationViolationType.RightAxis;
+
+		switch (testNumber)
+		{
+			case 1:
+				testName = "Link aligned with Right";
+				direction = Vector3.Right;
+				expectedViolation = true;
+				expectedType = OrientationViolationType.RightAxis;
+				break;
+
+			case 2:
+				testName = "Link aligned with Up";
+				direction = Vector3.Up;
+				expectedViolation = true;
+				expectedType = OrientationViolationType.UpAxis;
+				break;
+
+			case 3:
+				testName = "Link aligned with Forward";
+				direction = Vector3.Forward;
+				expectedViolation = true;
+				expectedType = OrientationViolationType.ForwardAxis;
+				break;
+
+			case 4:
+				testName = "Link 4 degrees from Right";
+				direction = GetDirectionAtAngle(4.0f);
+				expectedViolation = true;
+				expectedType = OrientationViolationType.RightAxis;
+				break;
+
+			case 5:
+				testName = "Link 5 degrees from Right";
+				direction = GetDirectionAtAngle(5.0f);
+				expectedViolation = true;
+				expectedType = OrientationViolationType.RightAxis;
+				break;
+
+			case 6:
+				testName = "Link 6 degrees from Right";
+				direction = GetDirectionAtAngle(6.0f);
+				break;
+
+			case 7:
+				testName = "Clearly diagonal link";
+				direction = new Vector3(1.0f, 1.0f, 1.0f);
+				break;
+
+			default:
+				return;
+		}
+
+		// Start with a valid triangle so it can be added to the graph.
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
+
+		AstronymicGraph graph = new AstronymicGraph();
+
+		graph.AddStar(_starA);
+		graph.AddStar(_starB);
+		graph.AddStar(_starC);
+
+		if (!graph.TryAddCharacter(_character))
+		{
+			GD.PrintErr("Could not add the triangle character for orientation testing.");
+			DisplayTest(testNumber, testName, expectedViolation, false);
+			return;
+		}
+
+		// Now change the endpoint to the direction being tested.
+		_starB.GlobalPosition = _starA.GlobalPosition + direction.Normalized() * 10.0f;
+
+		List<GeometryViolation> violations = _validator.GetOrientationViolations(graph, _referenceFrame);
+
+		bool foundExpectedViolation = false;
+
+		foreach (GeometryViolation violation in violations)
+		{
+			if (violation is OrientationViolation orientationViolation)
+			{
+				PrintOrientationViolation(orientationViolation);
+
+				if (orientationViolation.Type == expectedType && orientationViolation.InvolvedStars.Contains(_starA) && orientationViolation.InvolvedStars.Contains(_starB))
+				{
+					foundExpectedViolation = true;
+				}
+			}
+		}
+
+		bool expected = !expectedViolation;
+		bool actual = violations.Count == 0;
+
+		if (expectedViolation)
+		{
+			actual = actual && violations.Count == 1 && foundExpectedViolation;
+		}
 
 		DisplayTest(testNumber, testName, expected, actual);
 	}
 
-	private void RunDistanceTests()
+	private void ShowInterCharacterDistanceTest()
 	{
-		Vector3 originalPositionA = _starA.GlobalPosition;
-		Vector3 originalPositionB = _starB.GlobalPosition;
-		Vector3 originalPositionC = _starC.GlobalPosition;
-		Vector3 originalPositionD = _starD.GlobalPosition;
+		_showingSpaceTests = false;
+		_showingQuadrilateralTests = false;
+		_showingOrientationTests = false;
+		_showingInterCharacterDistanceTest = true;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
 
+		_starD.Visible = true;
+
+		// First character.
 		_starA.GlobalPosition = Vector3.Zero;
-
-		_starB.GlobalPosition = new Vector3(2.99f, 0.0f, 0.0f);
-		ReportTest(
-			"Distance below minimum",
-			false,
-			_validator.IsValidDistance(_starA, _starB));
-
-		_starB.GlobalPosition = new Vector3(3.0f, 0.0f, 0.0f);
-		ReportTest(
-			"Distance at minimum",
-			true,
-			_validator.IsValidDistance(_starA, _starB));
-
-		_starB.GlobalPosition = new Vector3(9.0f, 0.0f, 0.0f);
-		ReportTest(
-			"Distance within range",
-			true,
-			_validator.IsValidDistance(_starA, _starB));
-
-		_starB.GlobalPosition = new Vector3(15.0f, 0.0f, 0.0f);
-		ReportTest(
-			"Distance at maximum",
-			true,
-			_validator.IsValidDistance(_starA, _starB));
-
-		_starB.GlobalPosition = new Vector3(15.01f, 0.0f, 0.0f);
-		ReportTest(
-			"Distance above maximum",
-			false,
-			_validator.IsValidDistance(_starA, _starB));
-
-		// Check that secondary stars are also separated sufficiently.
-		_starA.GlobalPosition = new Vector3(0.0f, 0.0f, 0.0f);
 		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
-		_starC.GlobalPosition = new Vector3(0.0f, 3.0f, 0.0f);
-		_starD.GlobalPosition = new Vector3(0.0f, 4.0f, 0.0f);
 
-		ReportTest(
-			"Secondary stars too close to each other",
-			false,
-			_validator.IsValidCharacterGeometry(_spaceCharacter));
+		// Second character, initially far enough away.
+		_starC.GlobalPosition = new Vector3(20.0f, 0.0f, 0.0f);
+		_starD.GlobalPosition = new Vector3(24.0f, 3.0f, 2.0f);
 
-		_starA.GlobalPosition = originalPositionA;
-		_starB.GlobalPosition = originalPositionB;
-		_starC.GlobalPosition = originalPositionC;
-		_starD.GlobalPosition = originalPositionD;
+		AstronymicGraph graph = new AstronymicGraph();
+
+		graph.AddStar(_starA);
+		graph.AddStar(_starB);
+		graph.AddStar(_starC);
+		graph.AddStar(_starD);
+
+		AstronymicCharacter characterA = new AstronymicCharacter(
+			CharacterStructure.Simple,
+			_starA,
+			_starB,
+			new List<Star>());
+
+		AstronymicCharacter characterB = new AstronymicCharacter(
+			CharacterStructure.Simple,
+			_starC,
+			_starD,
+			new List<Star>());
+
+		bool firstCharacterAdded = graph.TryAddCharacter(characterA);
+
+		if (!firstCharacterAdded)
+		{
+			GD.PrintErr("Could not add the first character.");
+			return;
+		}
+
+		bool secondCharacterAdded = graph.TryAddCharacter(characterB);
+
+		if (!secondCharacterAdded)
+		{
+			GD.PrintErr("Could not add the second character.");
+			return;
+		}
+
+		// Move the second character close to the first.
+		_starC.GlobalPosition = new Vector3(0.0f, 1.0f, 0.0f);
+		_starD.GlobalPosition = new Vector3(4.0f, 4.0f, 2.0f);
+
+		List<GeometryViolation> violations =
+			_validator.GetDistanceViolations(graph);
+
+		int violationCount = 0;
+		bool foundAC = false;
+		bool foundBD = false;
+
+		foreach (GeometryViolation geometryViolation in violations)
+		{
+			if (geometryViolation is not DistanceViolation violation)
+				continue;
+
+			violationCount++;
+			PrintDistanceViolation(violation);
+
+			bool isAC =
+				violation.InvolvedStars.Count == 2 &&
+				violation.InvolvedStars.Contains(_starA) &&
+				violation.InvolvedStars.Contains(_starC);
+
+			bool isBD =
+				violation.InvolvedStars.Count == 2 &&
+				violation.InvolvedStars.Contains(_starB) &&
+				violation.InvolvedStars.Contains(_starD);
+
+			bool correctViolation =
+				violation.Type == DistanceViolationType.BelowMinimum &&
+				Mathf.IsEqualApprox(violation.ActualDistance, 1.0f);
+
+			if (correctViolation && isAC)
+				foundAC = true;
+
+			if (correctViolation && isBD)
+				foundBD = true;
+		}
+
+		bool passed =
+			violationCount == 2 &&
+			foundAC &&
+			foundBD;
+
+		UpdateConnectionVisuals();
+
+		_testLabel.Text =
+			"Inter-character distance test\n" +
+			"Expected: 2 BelowMinimum violations\n" +
+			$"Actual: {violationCount} violations\n" +
+			(passed ? "PASS" : "FAIL");
+
+		GD.Print(
+			$"{(passed ? "PASS" : "FAIL")}: Inter-character distances | " +
+			$"Expected: 2 BelowMinimum violations | " +
+			$"Actual: {violationCount} violations");
 	}
 
-	private void RunOrientationTests()
+	private void ShowUnconnectedStarDistanceTest()
 	{
-		Vector3 originalPositionA = _starA.GlobalPosition;
-		Vector3 originalPositionB = _starB.GlobalPosition;
+		_showingSpaceTests = false;
+		_showingQuadrilateralTests = false;
+		_showingOrientationTests = false;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = true;
+		_showingCharacterDistanceTest = false;
+
+		_starC.Visible = true;
+		_starD.Visible = false;
+
+		// Existing character.
+		_starA.GlobalPosition = Vector3.Zero;
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
+
+		// Unconnected star, initially far away.
+		_starC.GlobalPosition = new Vector3(20.0f, 0.0f, 0.0f);
+
+		AstronymicGraph graph = new AstronymicGraph();
+
+		graph.AddStar(_starA);
+		graph.AddStar(_starB);
+		graph.AddStar(_starC);
+
+		AstronymicCharacter character = new AstronymicCharacter(
+			CharacterStructure.Simple,
+			_starA,
+			_starB,
+			new List<Star>());
+
+		bool characterAdded = graph.TryAddCharacter(character);
+
+		if (!characterAdded)
+		{
+			GD.PrintErr("Could not add the character.");
+			return;
+		}
+
+		// Move the unconnected star too close to A.
+		_starC.GlobalPosition = new Vector3(0.0f, 1.0f, 0.0f);
+
+		List<GeometryViolation> violations =
+			_validator.GetDistanceViolations(graph);
+
+		int violationCount = 0;
+		bool foundExpectedViolation = false;
+
+		foreach (GeometryViolation geometryViolation in violations)
+		{
+			if (geometryViolation is not DistanceViolation violation)
+				continue;
+
+			violationCount++;
+			PrintDistanceViolation(violation);
+
+			bool isExpectedPair =
+				violation.InvolvedStars.Count == 2 &&
+				violation.InvolvedStars.Contains(_starA) &&
+				violation.InvolvedStars.Contains(_starC);
+
+			bool correctViolation =
+				violation.Type == DistanceViolationType.BelowMinimum &&
+				Mathf.IsEqualApprox(violation.ActualDistance, 1.0f);
+
+			if (isExpectedPair && correctViolation)
+				foundExpectedViolation = true;
+		}
+
+		bool passed = violationCount == 1 && foundExpectedViolation;
+
+		UpdateConnectionVisuals();
+
+		_testLabel.Text =
+			"Unconnected star distance test\n" +
+			"Expected: 1 BelowMinimum violation\n" +
+			$"Actual: {violationCount} violations\n" +
+			(passed ? "PASS" : "FAIL");
+
+		GD.Print(
+			$"{(passed ? "PASS" : "FAIL")}: Unconnected star distance | " +
+			"Expected: 1 BelowMinimum violation | " +
+			$"Actual: {violationCount} violations");
+	}
+
+
+	private void ShowCharacterDistanceTest(int testNumber)
+	{
+		_showingSpaceTests = false;
+		_showingQuadrilateralTests = false;
+		_showingOrientationTests = false;
+		_showingInterCharacterDistanceTest = false;
+		_showingUnconnectedStarDistanceTest = false;
+		_showingCharacterDistanceTest = false;
 
 		_starA.GlobalPosition = Vector3.Zero;
+		_starB.GlobalPosition = new Vector3(4.0f, 3.0f, 2.0f);
 
-		ReportOrientationTest(
-			"Link aligned with Right",
-			Vector3.Right,
-			false);
+		_starC.Visible = false;
+		_starD.Visible = false;
 
-		ReportOrientationTest(
-			"Link aligned with Up",
-			Vector3.Up,
-			false);
+		float distance = 0.0f;
+		bool expected = false;
+		string testName = "";
 
-		ReportOrientationTest(
-			"Link aligned with Forward",
-			Vector3.Forward,
-			false);
+		switch (testNumber)
+		{
+			case 1:
+				distance = 2.99f;
+				expected = false;
+				testName = "Distance below minimum";
+				break;
 
-		ReportOrientationTest(
-			"Link 4 degrees from Right",
-			GetDirectionAtAngle(4.0f),
-			false);
+			case 2:
+				distance = 3.0f;
+				expected = true;
+				testName = "Distance at minimum";
+				break;
 
-		ReportOrientationTest(
-			"Link 5 degrees from Right",
-			GetDirectionAtAngle(5.0f),
-			false);
+			case 3:
+				distance = 9.0f;
+				expected = true;
+				testName = "Distance within range";
+				break;
 
-		ReportOrientationTest(
-			"Link 6 degrees from Right",
-			GetDirectionAtAngle(6.0f),
-			true);
+			case 4:
+				distance = 15.0f;
+				expected = true;
+				testName = "Distance at maximum";
+				break;
 
-		ReportOrientationTest(
-			"Clearly diagonal link",
-			new Vector3(1.0f, 1.0f, 1.0f),
-			true);
+			case 5:
+				distance = 15.01f;
+				expected = false;
+				testName = "Distance above maximum";
+				break;
 
-		_starA.GlobalPosition = originalPositionA;
-		_starB.GlobalPosition = originalPositionB;
+			case 6:
+			{
+				_showingSpaceTests = true;
+				_starC.Visible = true;
+				_starD.Visible = true;
+
+				_starC.GlobalPosition = new Vector3(-1.0f, 2.0f, 2.0f);
+				_starD.GlobalPosition = new Vector3(1.0f, -2.0f, 2.0f);
+
+				AstronymicGraph graph = new AstronymicGraph();
+
+				graph.AddStar(_starA);
+				graph.AddStar(_starB);
+				graph.AddStar(_starC);
+				graph.AddStar(_starD);
+
+				bool characterAdded = graph.TryAddCharacter(_spaceCharacter);
+
+				if (!characterAdded)
+				{
+					GD.PrintErr("Could not add valid Space character before testing distance.");
+					return;
+				}
+
+				// Move the secondary stars too close to each other.
+				_starC.GlobalPosition = new Vector3(0.0f, 3.0f, 0.0f);
+				_starD.GlobalPosition = new Vector3(0.0f, 4.0f, 0.0f);
+
+				List<GeometryViolation> violations =
+					_validator.GetDistanceViolations(graph);
+
+				int violationCount = 0;
+				bool foundExpectedViolation = false;
+
+				foreach (GeometryViolation geometryViolation in violations)
+				{
+					if (geometryViolation is not DistanceViolation violation)
+						continue;
+
+					violationCount++;
+					PrintDistanceViolation(violation);
+
+					bool isExpectedPair =
+						violation.InvolvedStars.Count == 2 &&
+						violation.InvolvedStars.Contains(_starC) &&
+						violation.InvolvedStars.Contains(_starD);
+
+					bool correctViolation =
+						violation.Type == DistanceViolationType.BelowMinimum &&
+						Mathf.IsEqualApprox(violation.ActualDistance, 1.0f);
+
+					if (isExpectedPair && correctViolation)
+						foundExpectedViolation = true;
+				}
+
+				bool passed = violationCount == 1 && foundExpectedViolation;
+
+				UpdateConnectionVisuals();
+
+				_testLabel.Text =
+					"Secondary stars too close\n" +
+					"Expected: 1 BelowMinimum violation\n" +
+					$"Actual: {violationCount} violations\n" +
+					(passed ? "PASS" : "FAIL");
+
+				GD.Print(
+					$"{(passed ? "PASS" : "FAIL")}: Secondary stars too close | " +
+					"Expected: 1 BelowMinimum violation | " +
+					$"Actual: {violationCount} violations");
+
+				return;
+			}
+
+			default:
+				return;
+		}
+
+		_showingCharacterDistanceTest = true;
+
+		_starB.GlobalPosition = new Vector3(distance, 0.0f, 0.0f);
+
+		bool actual = _validator.IsValidDistance(_starA, _starB);
+
+		DisplayTest(testNumber, testName, expected, actual);
 	}
+
 
 	private Vector3 GetDirectionAtAngle(float angleDegrees)
 	{
 		float angleRadians = Mathf.DegToRad(angleDegrees);
 
-		return new Vector3(
-			Mathf.Cos(angleRadians),
-			Mathf.Sin(angleRadians),
-			0.0f);
-	}
-
-	private void ReportOrientationTest(
-		string testName,
-		Vector3 direction,
-		bool expected)
-	{
-		_starB.GlobalPosition =
-			_starA.GlobalPosition + direction.Normalized() * 10.0f;
-
-		bool actual = _validator.IsValidLinkOrientation(
-			_starA,
-			_starB,
-			_referenceFrame);
-
-		ReportTest(testName, expected, actual);
+		return new Vector3(Mathf.Cos(angleRadians), Mathf.Sin(angleRadians), 0.0f);
 	}
 
 	private void DisplayTest(int testNumber, string testName, bool expected, bool actual)
 	{
 		UpdateConnectionVisuals();
 
-		_testLabel.Text =
-			$"{testNumber}: {testName}\n" +
-			$"Expected: {expected}\n" +
-			$"Actual: {actual}\n" +
-			(expected == actual ? "PASS" : "FAIL");
+		_testLabel.Text = $"{testNumber}: {testName}\n" + $"Expected: {expected}\n" + $"Actual: {actual}\n" + (expected == actual ? "PASS" : "FAIL");
 
 		ReportTest(testName, expected, actual);
 	}
@@ -548,66 +1124,122 @@ public partial class GeometryTestRunner : Node
 
 		Vector3 visualOffset = _referenceFrame.Up * 0.12f;
 
-		if (_showingQuadrilateralTests)
+
+		if (_showingCharacterDistanceTest)
 		{
 			_connectionLines.Add(AddLine(
 				_starA.Position + visualOffset,
-				_starC.Position + visualOffset,
-				Colors.Cyan));
-
-			_connectionLines.Add(AddLine(
-				_starC.Position + visualOffset,
-				_starD.Position + visualOffset,
-				Colors.Cyan));
-
-			_connectionLines.Add(AddLine(
-				_starD.Position + visualOffset,
 				_starB.Position + visualOffset,
 				Colors.Cyan));
-
+		}
+		else if (_showingUnconnectedStarDistanceTest)
+		{
 			_connectionLines.Add(AddLine(
-				_starB.Position + visualOffset,
 				_starA.Position + visualOffset,
+				_starB.Position + visualOffset,
 				Colors.Cyan));
+		}
+		else if (_showingInterCharacterDistanceTest)
+		{
+			_connectionLines.Add(AddLine(
+				_starA.Position + visualOffset,
+				_starB.Position + visualOffset,
+				Colors.Cyan));
+
+			_connectionLines.Add(AddLine(
+				_starC.Position + visualOffset,
+				_starD.Position + visualOffset,
+				Colors.Cyan));
+		}
+		else if (_showingQuadrilateralTests)
+		{
+			_connectionLines.Add(AddLine(_starA.Position + visualOffset, _starC.Position + visualOffset, Colors.Cyan));
+
+			_connectionLines.Add(AddLine(_starC.Position + visualOffset, _starD.Position + visualOffset, Colors.Cyan));
+
+			_connectionLines.Add(AddLine(_starD.Position + visualOffset, _starB.Position + visualOffset, Colors.Cyan));
+
+			_connectionLines.Add(AddLine(_starB.Position + visualOffset, _starA.Position + visualOffset, Colors.Cyan));
 		}
 		else if (_showingSpaceTests)
 		{
-			_connectionLines.Add(AddLine(
-				_starA.Position + visualOffset,
-				_starC.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starA.Position + visualOffset, _starC.Position + visualOffset, Colors.Cyan));
 
-			_connectionLines.Add(AddLine(
-				_starC.Position + visualOffset,
-				_starB.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starC.Position + visualOffset, _starB.Position + visualOffset, Colors.Cyan));
 
-			_connectionLines.Add(AddLine(
-				_starB.Position + visualOffset,
-				_starD.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starB.Position + visualOffset, _starD.Position + visualOffset, Colors.Cyan));
 
-			_connectionLines.Add(AddLine(
-				_starD.Position + visualOffset,
-				_starA.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starD.Position + visualOffset, _starA.Position + visualOffset, Colors.Cyan));
 		}
 		else
 		{
-			_connectionLines.Add(AddLine(
-				_starA.Position + visualOffset,
-				_starB.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starA.Position + visualOffset, _starB.Position + visualOffset, Colors.Cyan));
 
-			_connectionLines.Add(AddLine(
-				_starA.Position + visualOffset,
-				_starC.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starA.Position + visualOffset, _starC.Position + visualOffset, Colors.Cyan));
 
-			_connectionLines.Add(AddLine(
-				_starC.Position + visualOffset,
-				_starB.Position + visualOffset,
-				Colors.Cyan));
+			_connectionLines.Add(AddLine(_starC.Position + visualOffset, _starB.Position + visualOffset, Colors.Cyan));
 		}
+	}
+
+	private string GetStarLabel(Star star)
+	{
+		if (star == _starA)
+			return "A";
+
+		if (star == _starB)
+			return "B";
+
+		if (star == _starC)
+			return "C";
+
+		if (star == _starD)
+			return "D";
+
+		return "Unknown";
+	}
+
+	private void PrintDistanceViolation(DistanceViolation violation)
+	{
+		string involvedStars = "";
+
+		foreach (Star star in violation.InvolvedStars)
+		{
+			if (involvedStars.Length > 0)
+				involvedStars += ", ";
+
+			involvedStars += GetStarLabel(star);
+		}
+
+		GD.Print($"Distance violation: {violation.Type} | " + $"Character: {violation.Character.Structure} | " + $"Stars: {involvedStars} | " + $"Actual distance: {violation.ActualDistance:F2}");
+	}
+
+	private void PrintOrientationViolation(OrientationViolation violation)
+	{
+		string involvedStars = "";
+
+		foreach (Star star in violation.InvolvedStars)
+		{
+			if (involvedStars.Length > 0)
+				involvedStars += ", ";
+
+			involvedStars += GetStarLabel(star);
+		}
+
+		GD.Print($"Orientation violation: {violation.Type} | " + $"Character: {violation.Character.Structure} | " + $"Stars: {involvedStars} | " + $"Actual angle: {violation.ActualAngleDegrees:F2}°");
+	}
+
+	private void PrintPositioningViolation(PositioningViolation violation)
+	{
+		string involvedStars = "";
+
+		foreach (Star star in violation.InvolvedStars)
+		{
+			if (involvedStars.Length > 0)
+				involvedStars += ", ";
+
+			involvedStars += GetStarLabel(star);
+		}
+
+		GD.Print($"Positioning violation: {violation.Type} | " + $"Character: {violation.Character.Structure} | " + $"Stars: {involvedStars}");
 	}
 }

@@ -9,6 +9,9 @@ public partial class AstronymicGraph
 	private readonly List<Star> _stars = new List<Star>();
 	private readonly List<AstronymicCharacter> _characters = new List<AstronymicCharacter>();
 
+	private readonly HashSet<Star> _invalidStars = new();
+	public IReadOnlyCollection<Star> InvalidStars => _invalidStars;
+
 	public IReadOnlyList<Star> Stars => _stars;
 	public IReadOnlyList<AstronymicCharacter> Characters => _characters;
 	public ReferenceFrame ReferenceFrame { get; } = new ReferenceFrame();
@@ -239,5 +242,13 @@ public partial class AstronymicGraph
 		}
 
 		return _geometryValidator.IsValidGraphGeometry(this);
+	}
+
+	public void RefreshGeometryValidity()
+	{
+		_invalidStars.Clear();
+
+		// Ask the validator to identify all stars involved
+		// in invalid geometry.
 	}
 }
